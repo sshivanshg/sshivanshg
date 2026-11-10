@@ -1,21 +1,16 @@
-<img src="./assets/hero.svg" width="100%" alt="Shivansh Gupta — founder, full-stack, AI systems"/>
+# Shivansh Gupta
 
-<img src="./assets/stack.svg" width="100%" alt="TypeScript · Next.js · React Native · Python · Java/Spring Boot · LangGraph · Claude · Postgres · Docker · Terraform · Cloudflare Workers · Vercel"/>
+I build AI products and developer tools.
 
-<a href="https://www.gitskins.com"><img src="https://www.gitskins.com/api/section/system-scan?username=sshivanshg&theme=matrix&style=aura" width="100%" alt="sshivanshg profile scan"/></a>
+## Projects
 
-<img src="./assets/projects.svg" width="100%" alt="Projects: Arth Saathi, Kavach, Agora, MarketMind, TinyTales, DevHelp, Deskzy"/>
+- [agora](https://github.com/sshivanshg/agora): multi-agent debate platform
+- [marketmind](https://github.com/sshivanshg/marketmind): RAG over SEC filings for stock research
+- [devhelp](https://github.com/sshivanshg/devhelp): dev environment automation CLI
+- [deskzy](https://deskzy.xyz): browser-first file toolkit
+- [brain](https://github.com/sshivanshg/brain): self-hosted memory shared by AI agents over MCP
+- [forge](https://github.com/sshivanshg/forge): cloud deployment platform (Java, Spring Boot)
 
-<p align="center">
-  <a href="https://github.com/sshivanshg/Kavach"><code>kavach</code></a> ·
-  <a href="https://github.com/sshivanshg/agora"><code>agora</code></a> ·
-  <a href="https://github.com/sshivanshg/marketmind"><code>marketmind</code></a> ·
-  <a href="https://github.com/sshivanshg/devhelp"><code>devhelp</code></a> ·
-  <a href="https://deskzy.xyz"><code>deskzy</code></a>
-</p>
+## Contact
 
-<a href="https://www.gitskins.com"><img src="https://www.gitskins.com/api/section/stats?username=sshivanshg&theme=matrix&style=aura" width="100%" alt="GitHub stats"/></a>
-
-<a href="https://www.gitskins.com"><img src="https://www.gitskins.com/api/section/heatmap?username=sshivanshg&theme=matrix&style=snake" width="100%" alt="Contribution snake"/></a>
-
-<p align="center"><sub><code>// hud rendered with zero javascript · live panels by gitskins</code></sub></p>
+- GitHub: [@sshivanshg](https://github.com/sshivanshg)
