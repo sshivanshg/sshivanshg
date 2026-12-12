@@ -16,8 +16,9 @@ const SWEEP = 1.4; // seconds for the wave to cross the name
 const SPARKS = 28; // background dots that twinkle
 
 const THEMES = {
-  light: { faint: "#d0d7de", ink: "#0d1117", band: "#0d1117" },
-  dark: { faint: "#30363d", ink: "#f0f6fc", band: "#f0f6fc" },
+  // ink runs left to right through three purples
+  light: { faint: "#e6e0f5", ink: ["#5b21b6", "#7c3aed", "#c026d3"], band: "#8b5cf6" },
+  dark: { faint: "#2a2342", ink: ["#a78bfa", "#c084fc", "#f0abfc"], band: "#a78bfa" },
 };
 
 // 5x7 dot-matrix glyphs, "1" = lit.
@@ -125,14 +126,15 @@ function render(theme) {
 <defs>
 <pattern id="g" width="${PITCH}" height="${PITCH}" patternUnits="userSpaceOnUse"><circle cx="${PITCH / 2}" cy="${PITCH / 2}" r="${DOT / 2}" fill="#fff"/></pattern>
 <mask id="m"><rect width="${W}" height="${H}" fill="url(#g)"/></mask>
+<linearGradient id="i" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${W}" y2="0">${t.ink.map((c, i) => `<stop offset="${i / (t.ink.length - 1)}" stop-color="${c}"/>`).join("")}</linearGradient>
 <linearGradient id="b"><stop offset="0" stop-color="${t.band}" stop-opacity="0"/><stop offset=".8" stop-color="${t.band}" stop-opacity=".55"/><stop offset="1" stop-color="${t.band}" stop-opacity="0"/></linearGradient>
 </defs>
 <style>
 path{fill:none;stroke-linecap:round;stroke-width:${DOT}}
 .f{fill:${t.faint}}
-.l path{stroke:${t.ink};opacity:.22;animation:l ${PERIOD}s cubic-bezier(.2,.8,.2,1) infinite both}
-.c path{stroke:${t.ink};animation:c 1.1s steps(1) infinite}
-.s path{stroke:${t.ink};opacity:0;animation:s ${PERIOD}s ease-in-out infinite both}
+.l path{stroke:url(#i);opacity:.22;animation:l ${PERIOD}s cubic-bezier(.2,.8,.2,1) infinite both}
+.c path{stroke:url(#i);animation:c 1.1s steps(1) infinite}
+.s path{stroke:url(#i);opacity:0;animation:s ${PERIOD}s ease-in-out infinite both}
 .b{animation:b ${PERIOD}s linear infinite both}
 @keyframes l{0%{opacity:.22}${inPct}%{opacity:1}${holdPct}%{opacity:1}${outPct}%{opacity:.22}100%{opacity:.22}}
 @keyframes c{0%{opacity:1}50%{opacity:.15}}

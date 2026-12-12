@@ -3,14 +3,15 @@
 <defs>
 <pattern id="g" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="3" fill="#fff"/></pattern>
 <mask id="m"><rect width="1060" height="200" fill="url(#g)"/></mask>
-<linearGradient id="b"><stop offset="0" stop-color="#0d1117" stop-opacity="0"/><stop offset=".8" stop-color="#0d1117" stop-opacity=".55"/><stop offset="1" stop-color="#0d1117" stop-opacity="0"/></linearGradient>
+<linearGradient id="i" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1060" y2="0"><stop offset="0" stop-color="#5b21b6"/><stop offset="0.5" stop-color="#7c3aed"/><stop offset="1" stop-color="#c026d3"/></linearGradient>
+<linearGradient id="b"><stop offset="0" stop-color="#8b5cf6" stop-opacity="0"/><stop offset=".8" stop-color="#8b5cf6" stop-opacity=".55"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></linearGradient>
 </defs>
 <style>
 path{fill:none;stroke-linecap:round;stroke-width:6}
-.f{fill:#d0d7de}
-.l path{stroke:#0d1117;opacity:.22;animation:l 7s cubic-bezier(.2,.8,.2,1) infinite both}
-.c path{stroke:#0d1117;animation:c 1.1s steps(1) infinite}
-.s path{stroke:#0d1117;opacity:0;animation:s 7s ease-in-out infinite both}
+.f{fill:#e6e0f5}
+.l path{stroke:url(#i);opacity:.22;animation:l 7s cubic-bezier(.2,.8,.2,1) infinite both}
+.c path{stroke:url(#i);animation:c 1.1s steps(1) infinite}
+.s path{stroke:url(#i);opacity:0;animation:s 7s ease-in-out infinite both}
 .b{animation:b 7s linear infinite both}
 @keyframes l{0%{opacity:.22}5%{opacity:1}64%{opacity:1}71.14%{opacity:.22}100%{opacity:.22}}
 @keyframes c{0%{opacity:1}50%{opacity:.15}}
