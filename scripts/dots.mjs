@@ -1,152 +1,148 @@
 // Renders the dot-matrix name banner for the profile README.
 // Usage: node scripts/dots.mjs   ->  assets/dots-light.svg, assets/dots-dark.svg
-// No dependencies. GitHub runs no JS in READMEs, so the motion is plain CSS inside the SVG.
+// No dependencies. GitHub runs no JS in READMEs, so all motion is CSS/SMIL inside the SVG.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const TEXT = "SHIVANSH";
-const SCALE = 2; // each font pixel becomes SCALE x SCALE dots
 const PITCH = 10; // distance between dot centres
-const DOT = 6; // dot diameter
-const PAD_X = 4; // empty dot columns left/right
-const PAD_Y = 3; // empty dot rows top/bottom
-const PERIOD = 7; // seconds per loop
-const SWEEP = 1.4; // seconds for the wave to cross the name
-const SPARKS = 28; // background dots that twinkle
+const PAD_X = 6; // empty dot columns left/right
+const PAD_Y = 5; // empty dot rows top/bottom
+const GAP = 2; // dot columns between letters
+const PERIOD = 8; // seconds per loop
+const GROUPS = 10; // letter dots light up in this many shuffled groups
+const SPARKS = 22;
+
+// Dot diameters (fraction of PITCH): letters, halo rings near the letters, plain grid.
+const SIZE = { ink: 0.78, h1: 0.56, h2: 0.42, h3: 0.32, grid: 0.22 };
 
 const THEMES = {
-  // ink runs left to right through three purples
-  light: { faint: "#e6e0f5", ink: ["#5b21b6", "#7c3aed", "#c026d3"], band: "#8b5cf6" },
-  dark: { faint: "#2a2342", ink: ["#a78bfa", "#c084fc", "#f0abfc"], band: "#a78bfa" },
+  light: {
+    grid: "#ebe5fb",
+    halo: "#c4b5fd",
+    ink: ["#5b21b6", "#7c3aed", "#c026d3", "#7c3aed"],
+    glow: 0.28,
+  },
+  dark: {
+    grid: "#221c38",
+    halo: "#6d4fc7",
+    ink: ["#8b5cf6", "#c084fc", "#f0abfc", "#a78bfa"],
+    glow: 0.55,
+  },
 };
 
-// 5x7 dot-matrix glyphs, "1" = lit.
+// Bold 10-row pixel font, 2-dot strokes. "1" = lit.
 const FONT = {
-  S: [".1111", "1....", "1....", ".111.", "....1", "....1", "1111."],
-  H: ["1...1", "1...1", "1...1", "11111", "1...1", "1...1", "1...1"],
-  I: [".111.", "..1..", "..1..", "..1..", "..1..", "..1..", ".111."],
-  V: ["1...1", "1...1", "1...1", "1...1", "1...1", ".1.1.", "..1.."],
-  A: [".111.", "1...1", "1...1", "11111", "1...1", "1...1", "1...1"],
-  N: ["1...1", "11..1", "1.1.1", "1..11", "1...1", "1...1", "1...1"],
-  CURSOR: ["1", "1", "1", "1", "1", "1", "1"],
+  S: [".111111", "1111111", "11.....", "11.....", "111111.", ".111111", ".....11", ".....11", "1111111", "111111."],
+  H: ["11...11", "11...11", "11...11", "11...11", "1111111", "1111111", "11...11", "11...11", "11...11", "11...11"],
+  I: ["111111", "111111", "..11..", "..11..", "..11..", "..11..", "..11..", "..11..", "111111", "111111"],
+  V: ["11...11", "11...11", "11...11", "11...11", "11...11", "11...11", ".11.11.", ".11.11.", "..111..", "...1..."],
+  A: [".11111.", "1111111", "11...11", "11...11", "1111111", "1111111", "11...11", "11...11", "11...11", "11...11"],
+  N: ["111..11", "111..11", "1111.11", "1111.11", "11.1111", "11.1111", "11..111", "11..111", "11...11", "11...11"],
 };
 
-// Lay the glyphs out on one row of font pixels, with a terminal cursor at the end.
 const glyphs = [...TEXT].map((c) => FONT[c]);
-glyphs.push(FONT.CURSOR);
-const fontCols = glyphs.reduce((n, g) => n + g[0].length + 1, -1);
-const cols = fontCols * SCALE + PAD_X * 2;
-const rows = 7 * SCALE + PAD_Y * 2;
+const textCols = glyphs.reduce((n, g) => n + g[0].length + GAP, -GAP);
+const cols = textCols + PAD_X * 2;
+const rows = 10 + PAD_Y * 2;
 const W = cols * PITCH;
 const H = rows * PITCH;
 
-// Lit dots per dot column; the cursor columns are kept apart so they can blink.
-const letterCols = new Map();
-const cursorDots = [];
-let x0 = 0;
-glyphs.forEach((g, gi) => {
-  const isCursor = gi === glyphs.length - 1;
-  g.forEach((line, r) => {
-    [...line].forEach((c, i) => {
-      if (c !== "1") return;
-      for (let dy = 0; dy < SCALE; dy++) {
-        for (let dx = 0; dx < SCALE; dx++) {
-          const col = PAD_X + (x0 + i) * SCALE + dx;
-          const row = PAD_Y + r * SCALE + dy;
-          if (isCursor) cursorDots.push([col, row]);
-          else {
-            if (!letterCols.has(col)) letterCols.set(col, []);
-            letterCols.get(col).push(row);
-          }
-        }
-      }
-    });
-  });
-  x0 += g[0].length + 1;
-});
+// Lit dots as [col, row].
+const ink = [];
+let x0 = PAD_X;
+for (const g of glyphs) {
+  g.forEach((line, r) => [...line].forEach((c, i) => c === "1" && ink.push([x0 + i, PAD_Y + r])));
+  x0 += g[0].length + GAP;
+}
+const inkSet = new Set(ink.map(([c, r]) => `${c}:${r}`));
 
-const cx = (col) => col * PITCH + PITCH / 2;
-const cy = (row) => row * PITCH + PITCH / 2;
+// Seeded random so every render is identical.
+let seed = 11;
+const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 const r2 = (n) => Math.round(n * 100) / 100;
+const cx = (c) => c * PITCH + PITCH / 2;
+const cy = (r) => r * PITCH + PITCH / 2;
 
-// One path per dot column: round-capped zero-length segments draw as dots.
-function columnPath(col, rowsLit) {
-  const sorted = [...rowsLit].sort((a, b) => a - b);
-  let d = `M${cx(col)} ${cy(sorted[0])}h0`;
-  for (let i = 1; i < sorted.length; i++) d += `m0 ${(sorted[i] - sorted[i - 1]) * PITCH}h0`;
+// Dots as round-capped zero-length segments, chained with relative moves to stay small.
+function dots(points) {
+  const sorted = [...points].sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+  let d = "";
+  let px = 0;
+  let py = 0;
+  sorted.forEach(([c, r], i) => {
+    const x = cx(c);
+    const y = cy(r);
+    d += i === 0 ? `M${x} ${y}h0` : `m${x - px} ${y - py}h0`;
+    px = x;
+    py = y;
+  });
   return d;
 }
 
-function dotsPath(points) {
-  return points.map(([c, r]) => `M${cx(c)} ${cy(r)}h0`).join("");
+// Halftone halo: grid dots near a letter get bigger the closer they are.
+const halo = { h1: [], h2: [], h3: [] };
+for (let r = 0; r < rows; r++) {
+  for (let c = 0; c < cols; c++) {
+    if (inkSet.has(`${c}:${r}`)) continue;
+    let best = Infinity;
+    for (const [ic, ir] of ink) best = Math.min(best, Math.hypot(ic - c, ir - r));
+    if (best <= 1.5) halo.h1.push([c, r]);
+    else if (best <= 2.3) halo.h2.push([c, r]);
+    else if (best <= 3.2) halo.h3.push([c, r]);
+  }
 }
 
-// Seeded random so re-rendering gives the same sparkle pattern.
-let seed = 7;
-const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+// Letter dots split into groups that light up one after another: mostly left to right, a bit shuffled.
+const groups = Array.from({ length: GROUPS }, () => []);
+for (const p of ink) {
+  const g = Math.min(GROUPS - 1, Math.floor(((p[0] - PAD_X) / textCols) * GROUPS * 0.6 + rand() * GROUPS * 0.4));
+  groups[g].push(p);
+}
+
+const sparks = [];
+while (sparks.length < SPARKS) {
+  const c = Math.floor(rand() * cols);
+  const r = Math.floor(rand() * rows);
+  if (inkSet.has(`${c}:${r}`)) continue;
+  sparks.push({ d: `M${cx(c)} ${cy(r)}h0`, delay: r2(rand() * PERIOD) });
+}
 
 function render(theme) {
   const t = THEMES[theme];
-  const colKeys = [...letterCols.keys()].sort((a, b) => a - b);
-
-  // Dot columns from the same font column share one path and one delay.
-  const byFontCol = new Map();
-  for (const col of colKeys) {
-    const key = Math.floor((col - PAD_X) / SCALE);
-    if (!byFontCol.has(key)) byFontCol.set(key, []);
-    byFontCol.get(key).push(columnPath(col, letterCols.get(col)));
-  }
-  const letters = [...byFontCol.values()]
-    .map((paths, i, all) => {
-      const delay = r2((i / (all.length - 1)) * SWEEP);
-      return `<path style="animation-delay:${delay}s" d="${paths.join("")}"/>`;
-    })
+  const pct = (s) => r2((s / PERIOD) * 100);
+  const sw = (k) => r2(SIZE[k] * PITCH);
+  const letters = groups
+    .map((g, i) => `<path style="animation-delay:${r2(i * 0.11)}s" d="${dots(g)}"/>`)
     .join("");
+  const stops = t.ink.map((c, i) => `<stop offset="${r2(i / (t.ink.length - 1))}" stop-color="${c}"/>`).join("");
 
-  seed = 7;
-  const taken = new Set([...letterCols].flatMap(([c, rs]) => rs.map((r) => `${c}:${r}`)));
-  const sparks = [];
-  while (sparks.length < SPARKS) {
-    const c = Math.floor(rand() * cols);
-    const r = Math.floor(rand() * rows);
-    if (taken.has(`${c}:${r}`)) continue;
-    taken.add(`${c}:${r}`);
-    sparks.push(`<path style="animation-delay:${r2(rand() * PERIOD)}s" d="M${cx(c)} ${cy(r)}h0"/>`);
-  }
-
-  const inPct = r2((0.35 / PERIOD) * 100);
-  const holdPct = 64;
-  const outPct = r2(holdPct + (0.5 / PERIOD) * 100);
-  const bandW = W * 0.18;
-  const bandEnd = r2(((SWEEP + 0.6) / PERIOD) * 100);
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${TEXT}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${TEXT}">
 <title>${TEXT}</title>
 <defs>
-<pattern id="g" width="${PITCH}" height="${PITCH}" patternUnits="userSpaceOnUse"><circle cx="${PITCH / 2}" cy="${PITCH / 2}" r="${DOT / 2}" fill="#fff"/></pattern>
-<mask id="m"><rect width="${W}" height="${H}" fill="url(#g)"/></mask>
-<linearGradient id="i" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${W}" y2="0">${t.ink.map((c, i) => `<stop offset="${i / (t.ink.length - 1)}" stop-color="${c}"/>`).join("")}</linearGradient>
-<linearGradient id="b"><stop offset="0" stop-color="${t.band}" stop-opacity="0"/><stop offset=".8" stop-color="${t.band}" stop-opacity=".55"/><stop offset="1" stop-color="${t.band}" stop-opacity="0"/></linearGradient>
+<pattern id="p" width="${PITCH}" height="${PITCH}" patternUnits="userSpaceOnUse"><circle cx="${PITCH / 2}" cy="${PITCH / 2}" r="${sw("grid") / 2}" fill="${t.grid}"/></pattern>
+<linearGradient id="i" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${r2(W * 0.6)}" y2="${H}" spreadMethod="reflect">${stops}<animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="${r2(W * 1.2)} 0" dur="9s" repeatCount="indefinite"/></linearGradient>
+<filter id="b" x="-10%" y="-40%" width="120%" height="180%"><feGaussianBlur stdDeviation="7"/></filter>
 </defs>
 <style>
-path{fill:none;stroke-linecap:round;stroke-width:${DOT}}
-.f{fill:${t.faint}}
-.l path{stroke:url(#i);opacity:.22;animation:l ${PERIOD}s cubic-bezier(.2,.8,.2,1) infinite both}
-.c path{stroke:url(#i);animation:c 1.1s steps(1) infinite}
-.s path{stroke:url(#i);opacity:0;animation:s ${PERIOD}s ease-in-out infinite both}
-.b{animation:b ${PERIOD}s linear infinite both}
-@keyframes l{0%{opacity:.22}${inPct}%{opacity:1}${holdPct}%{opacity:1}${outPct}%{opacity:.22}100%{opacity:.22}}
-@keyframes c{0%{opacity:1}50%{opacity:.15}}
-@keyframes s{0%{opacity:0}6%{opacity:.7}14%{opacity:0}100%{opacity:0}}
-@keyframes b{0%{transform:translateX(${r2(-bandW)}px)}${bandEnd}%{transform:translateX(${W}px)}100%{transform:translateX(${W}px)}}
-@media (prefers-reduced-motion:reduce){.l path,.c path{animation:none;opacity:1}.s,.b{display:none}}
+path{fill:none;stroke-linecap:round}
+.l path{stroke:url(#i);stroke-width:${sw("ink")};opacity:.1;animation:l ${PERIOD}s cubic-bezier(.2,.8,.2,1) infinite both}
+.h{stroke:${t.halo};animation:h ${PERIOD}s ease-in-out infinite both}
+.h1{stroke-width:${sw("h1")};opacity:.42}.h2{stroke-width:${sw("h2")};opacity:.26}.h3{stroke-width:${sw("h3")};opacity:.15}
+.g{opacity:${t.glow};animation:g ${PERIOD}s ease-in-out infinite both}
+.s path{stroke:url(#i);stroke-width:${sw("h2")};opacity:0;animation:s ${PERIOD}s ease-in-out infinite both}
+@keyframes l{0%{opacity:.1}${pct(0.4)}%{opacity:1}${pct(5.6)}%{opacity:1}${pct(6.3)}%{opacity:.1}100%{opacity:.1}}
+@keyframes h{0%,${pct(0.6)}%{stroke-opacity:0}${pct(1.6)}%{stroke-opacity:1}${pct(5.8)}%{stroke-opacity:1}${pct(6.8)}%,100%{stroke-opacity:0}}
+@keyframes g{0%,${pct(0.8)}%{opacity:0}${pct(2)}%{opacity:${t.glow}}${pct(5.8)}%{opacity:${t.glow}}${pct(6.8)}%,100%{opacity:0}}
+@keyframes s{0%{opacity:0}5%{opacity:.8}12%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.l path,.h,.g{animation:none}.l path{opacity:1}.g{opacity:${t.glow}}.s{display:none}}
 </style>
-<rect class="f" width="${W}" height="${H}" mask="url(#m)"/>
-<g mask="url(#m)"><rect class="b" width="${r2(bandW)}" height="${H}" fill="url(#b)"/></g>
-<g class="s">${sparks.join("")}</g>
-<g class="l">${letters}</g>
-<g class="c"><path d="${dotsPath(cursorDots)}"/></g>
+<rect width="${W}" height="${H}" fill="url(#p)"/>
+<g>${Object.entries(halo).map(([k, pts]) => `<path class="h ${k}" d="${dots(pts)}"/>`).join("")}</g>
+<g class="s">${sparks.map((s) => `<path style="animation-delay:${s.delay}s" d="${s.d}"/>`).join("")}</g>
+<use class="g" xlink:href="#L" href="#L" filter="url(#b)"/>
+<g id="L" class="l">${letters}</g>
 </svg>
 `;
 }
